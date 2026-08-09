@@ -1,0 +1,109 @@
+name: TeroGlasses
+options:
+  bundleIdPrefix: com.teroglasses
+  deploymentTarget:
+    # Bumped from 17.0: KokoroSwift (on-device TTS) and its MLX dependency chain require iOS 18+.
+    iOS: "18.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: true
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+    CODE_SIGN_STYLE: Automatic
+    PRODUCT_BUNDLE_IDENTIFIER: ${PRODUCT_BUNDLE_IDENTIFIER}
+    META_APP_ID: ${META_APP_ID}
+    CLIENT_TOKEN: ${CLIENT_TOKEN}
+    APP_LINK_URL_SCHEME: ${APP_LINK_URL_SCHEME}
+
+configs:
+  Debug:
+    settings:
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+  Release:
+    settings:
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+
+targets:
+  TeroGlasses:
+    type: application
+    platform: iOS
+    sources:
+      - path: TeroGlasses
+        excludes:
+          - "**/*.example"
+    resources:
+      - path: TeroGlasses/Resources
+        excludes:
+          - "**/*.plist"
+    settings:
+      base:
+        INFOPLIST_FILE: TeroGlasses/Resources/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(PRODUCT_BUNDLE_IDENTIFIER)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: false
+        ENABLE_PREVIEWS: true
+        CODE_SIGN_ENTITLEMENTS: TeroGlasses/TeroGlasses.entitlements
+    dependencies:
+      - package: meta-wearables-dat-ios
+        products:
+          - MWDATCore
+          - MWDATCamera
+      - package: parakeet-coreml-swift
+        product: ParakeetTDT
+      - package: KokoroSwift
+        product: KokoroSwift
+        # KokoroSwift builds as a *dynamic* framework (its own Package.swift declares
+        # `type: .dynamic`), unlike the other static SPM products here — without an explicit
+        # embed, it links and compiles fine but dyld can't find it at launch (`Library not
+        # loaded: @rpath/KokoroSwift.framework/KokoroSwift`).
+        embed: true
+    preBuildScripts:
+      - name: "Check Config Files"
+        script: |
+          if [ ! -f "${PROJECT_DIR}/Config.xcconfig" ]; then
+            echo "error: Config.xcconfig not found. Copy Config.xcconfig.example to Config.xcconfig"
+            exit 1
+          fi
+        basedOnDependencyAnalysis: false
+
+packages:
+  meta-wearables-dat-ios:
+    url: https://github.com/facebook/meta-wearables-dat-ios
+    # Pinned: 0.7.0+ renamed StreamSession -> Stream/DeviceSession and 0.6.0 made its init
+    # inaccessible. This targets the 0.4.0 API surface.
+    exactVersion: "0.4.0"
+  # Vendored (not a remote package): ParakeetTDT forces `-O` via unsafeFlags for real-time ML
+  # inference, and SPM refuses to let an app target depend on a *remote* package that uses unsafe
+  # build flags. A local path dependency is exempt from that restriction. Same reason OpenVision
+  # vendored Kokoro under Vendor/ instead of pulling it as a remote package.
+  parakeet-coreml-swift:
+    path: Vendor/parakeet-coreml-swift
+  # On-device neural TTS (Kokoro-82M via MLX) — vendored for reproducibility (source frozen
+  # in-repo). Its own Package.swift pulls MisakiSwift, MLXUtilsLibrary, and mlx-swift itself as
+  # ordinary remote packages, so nothing else needs vendoring here.
+  KokoroSwift:
+    path: Vendor/kokoro-ios
+
+schemes:
+  TeroGlasses:
+    build:
+      targets:
+        TeroGlasses: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

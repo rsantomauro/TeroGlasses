@@ -1,0 +1,17 @@
+// Copy this file to Config.xcconfig and fill in your own values.
+// Config.xcconfig is gitignored — never commit real tokens.
+
+// Your Apple Developer Team ID (Xcode → Settings → Accounts → your team)
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// Your app's bundle identifier
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.teroglasses
+
+// From developer.meta.com — create an app, enable the "Wearables" product
+META_APP_ID = your_meta_app_id_here
+
+// Format: AR|APP_ID|TOKEN
+CLIENT_TOKEN = AR|your_meta_app_id_here|your_client_token_here
+
+// URL scheme Meta AI uses to hand control back to this app after registration
+APP_LINK_URL_SCHEME = teroglasses

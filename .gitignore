@@ -1,0 +1,10 @@
+# Xcode
+xcuserdata/
+DerivedData/
+.build/
+
+# Config files with secrets (use the .example versions)
+Config.xcconfig
+
+# macOS
+.DS_Store
